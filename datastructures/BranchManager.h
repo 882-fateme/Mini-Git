@@ -1,20 +1,13 @@
-// BranchManager.h - هر شاخه فقط یک اشاره‌گر است
 #pragma once
-#include "CommitList.h"
-
-struct BranchNode {
-    std::string name;       // مثل master
-    CommitNode* tip = nullptr;
-    BranchNode* next = nullptr;
-};
+#include <string>
 
 class BranchManager {
-private:
-    BranchNode* head = nullptr;
-    std::string currentBranch = "master";
 public:
-    void createBranch(const std::string& name, CommitNode* tip);
-    CommitNode* getTip(const std::string& name);
-    void setTip(const std::string& name, CommitNode* node);
+    std::string getCurrentBranch();
+    void setCurrentBranch(const std::string& name);
+    int getBranchTip(const std::string& branch); // 1- یعنی NONE
+    void setBranchTip(const std::string& branch, int id);
+    bool branchExists(const std::string& branch);
+    void createBranch(const std::string& name);
     void getBranchNames(std::string* out, int& n); // خروجی برای سورت نفر ۱
 };
