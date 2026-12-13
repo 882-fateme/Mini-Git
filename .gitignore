@@ -1,1 +1,3 @@
-minigit.exe
+.minigit/
+*.exe
+test_*.cpp

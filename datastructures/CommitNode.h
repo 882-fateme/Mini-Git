@@ -1,23 +1,18 @@
-// CommitNode.h + CommitList.h
 #pragma once
+#include <string>
 #include "../CommonTypes.h"
 
 struct CommitNode {
     int id = 0;
     std::string message;
     long timestamp = 0;
-    FileMeta* files = nullptr; // با new ساخته می‌شود
+    FileMeta* files = nullptr;
     int fileCount = 0;
-    int parentId = -1;
-    CommitNode* parent = nullptr; // فقط در RAM، روی دیسک ذخیره نمی‌شود
-};
+    int parentId = -1; 
+    CommitNode* parent = nullptr;
+    CommitNode* next = nullptr; 
 
-class CommitList {
-private:
-    CommitNode* head = nullptr;
-    CommitNode* tail = nullptr;
-public:
-    void addToTail(CommitNode* node);
-    CommitNode* findById(int id); // با پیمایش parent به عقب
-    void clear();
+    ~CommitNode() {
+        delete[] files;
+    }
 };
