@@ -7,9 +7,9 @@
 
 namespace fs = std::filesystem;
 
-bool minigitExists() {
-    return fs::exists(".minigit");
-}
+//bool minigitExists() {
+//    return fs::exists(".minigit");
+//}
 
 void initRepository() {
     fs::path repo = ".minigit";
