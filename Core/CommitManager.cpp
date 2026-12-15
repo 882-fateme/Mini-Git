@@ -80,6 +80,16 @@ void doCommit(const std::string& message) {
     }
     c.close();
 
+    std::string backupDir = ".minigit/commits_files/" + std::to_string(id);
+    fs::create_directories(backupDir);
+    for (int i = 0; i < n; i++) {
+        try {
+            fs::copy_file(".minigit/staging/" + names[i],
+                          backupDir + "/" + names[i],
+                          fs::copy_options::overwrite_existing);
+        } catch (...) {}
+    }
+
     for (int i = 0; i < n; i++)
         fs::remove(".minigit/staging/" + names[i]);
 
