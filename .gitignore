@@ -1,3 +1,6 @@
+.minigit/
+*.exe
+test_*.cpp
 minigit.exe
 .vscode/
 main.exe 
