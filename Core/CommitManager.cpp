@@ -95,5 +95,10 @@ void doCommit(const std::string& message) {
 
     bm.setBranchTip(branch, id);
     writeNextId(id + 1);
+
+    fs::create_directories(".minigit/undo");
+std::ofstream uh(".minigit/undo/history.txt", std::ios::app);
+uh << "COMMIT:" << id << "\n";
+uh.close();
     std::cout << "Committed " << id << "\n";
 }

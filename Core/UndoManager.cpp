@@ -1,0 +1,147 @@
+#include "UndoManager.h"
+#include "../datastructures/BranchManager.h"
+#include "../datastructures/MyStack.h"
+
+#include <iostream>
+#include <string>
+#include <fstream>
+#include <filesystem>
+
+namespace fs = std::filesystem;
+
+static std::string trimCR(std::string s) {
+    if (!s.empty() && s.back() == '\r') {
+        s.pop_back();
+    }
+    return s;
+}
+
+static void readHistory(std::string* arr, int& n) {
+    n = 0;
+    std::ifstream f(".minigit/undo/history.txt");
+    if (!f) return;
+
+    std::string line;
+    while (std::getline(f, line) && n < 500) {
+        line = trimCR(line);
+        if (!line.empty()) {
+            arr[n++] = line;
+        }
+    }
+}
+
+static void writeHistory(std::string* arr, int n) {
+    fs::create_directories(".minigit/undo");
+
+    std::ofstream f(".minigit/undo/history.txt");
+    for (int i = 0; i < n; i++) {
+        f << arr[i] << "\n";
+    }
+}
+
+void recordUndo(const std::string& entry) {
+    fs::create_directories(".minigit/undo");
+
+    std::ofstream f(".minigit/undo/history.txt", std::ios::app);
+    f << entry << "\n";
+}
+
+static int getParentOf(int id) {
+    std::ifstream f(".minigit/commits/" +
+                    std::to_string(id) + ".txt");
+
+    if (!f) return -1;
+
+    std::string line;
+    while (std::getline(f, line)) {
+        line = trimCR(line);
+
+        if (line.rfind("PARENT=", 0) == 0) {
+            std::string v = line.substr(7);
+
+            if (v == "NONE") return -1;
+            return std::stoi(v);
+        }
+    }
+    return -1;
+}
+
+void doUndo() {
+    if (!fs::exists(".minigit")) {
+        std::cout << "error: not a minigit repository\n";
+        return;
+    }
+
+    std::string arr[500];
+    int n = 0;
+    readHistory(arr, n);
+
+    if (n == 0) {
+        std::cout << "nothing to undo\n";
+        return;
+    }
+
+    MyStack<std::string> st;
+
+    for (int i = 0; i < n; i++) {
+        st.push(arr[i]);
+    }
+
+    std::string last;
+    st.pop(last);
+
+    std::string remainRev[500];
+    int m = 0;
+
+    while (!st.isEmpty()) {
+        std::string v;
+        st.pop(v);
+        remainRev[m++] = v;
+    }
+
+    for (int i = 0; i < m / 2; i++) {
+        std::string t = remainRev[i];
+        remainRev[i] = remainRev[m - 1 - i];
+        remainRev[m - 1 - i] = t;
+    }
+
+    writeHistory(remainRev, m);
+
+    if (last.rfind("COMMIT:", 0) == 0) {
+        int id = std::stoi(last.substr(7));
+        int parent = getParentOf(id);
+
+        std::string cpath =
+            ".minigit/commits/" + std::to_string(id) + ".txt";
+
+        if (fs::exists(cpath)) {
+            fs::remove(cpath);
+        }
+
+        std::string bdir =
+            ".minigit/commits_files/" + std::to_string(id);
+
+        if (fs::exists(bdir)) {
+            fs::remove_all(bdir);
+        }
+
+        BranchManager bm;
+        std::string br = trimCR(bm.getCurrentBranch());
+        bm.setBranchTip(br, parent);
+
+        std::cout << "Undid commit " << id << "\n";
+    }
+    else if (last.rfind("ADD:", 0) == 0) {
+        std::string fn = last.substr(4);
+        std::string p = ".minigit/staging/" + fn;
+
+        if (fs::exists(p)) {
+            fs::remove(p);
+        }
+
+        std::cout << "Undid add " << fn << "\n";
+    }
+    else {
+        std::cout << "Undid: " << last << "\n";
+    }
+}
