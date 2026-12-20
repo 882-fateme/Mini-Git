@@ -15,6 +15,9 @@ public:
     MyStack() {}
     ~MyStack() { clear(); }
 
+    MyStack(const MyStack&) = delete;
+    MyStack& operator=(const MyStack&) = delete;
+
     void push(const T& v) {
         StackNode<T>* n = new StackNode<T>();
         n->data = v;

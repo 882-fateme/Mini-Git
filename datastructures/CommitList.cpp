@@ -1,8 +1,13 @@
 #include "CommitList.h"
 
+CommitList::~CommitList() {
+    clear();
+}
+
 void CommitList::addToTail(CommitNode* node) {
+    if (node == nullptr) return;
     node->next = nullptr;
-    if (!head) {
+    if (head == nullptr) {
         head = tail = node;
     } else {
         tail->next = node;
@@ -19,10 +24,10 @@ CommitNode* CommitList::findById(int id) {
     return nullptr;
 }
 
-void CommitList::collectToArray(CommitNode** arr, int& n) {
+void CommitList::collectToArray(CommitNode** arr, int& n, int capacity) {
     n = 0;
     CommitNode* cur = head;
-    while (cur) {
+    while (cur && n < capacity) {
         arr[n++] = cur;
         cur = cur->next;
     }

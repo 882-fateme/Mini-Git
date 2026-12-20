@@ -9,7 +9,6 @@
 #include <fstream>
 #include <filesystem>
 #include <ctime>
-#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -31,6 +30,7 @@ static void readIds(std::string* arr, int& n) {
 }
 
 static void writeIds(std::string* arr, int n) {
+    fs::create_directories(".minigit/stash");
     std::ofstream f(".minigit/stash/stack.txt");
     for (int i = 0; i < n; i++) f << arr[i] << "\n";
 }
@@ -47,10 +47,13 @@ void doStash() {
         return;
     }
 
-    std::vector<FileMeta> files;
+    FileMeta files[200];
+    int fileCount = 0;
     QueueIterator it(staging.getFront());
-    while (it.hasNext()) files.push_back(it.next());
-    if (files.empty()) {
+    while (it.hasNext() && fileCount < 200) {
+        files[fileCount++] = it.next();
+    }
+    if (fileCount == 0) {
         std::cout << "nothing to stash\n";
         return;
     }
@@ -73,7 +76,8 @@ void doStash() {
         } catch (...) {}
     }
 
-    for (auto& meta : files) {
+    for (int i = 0; i < fileCount; i++) {
+        FileMeta& meta = files[i];
         std::string name = fs::path(meta.filename).filename().string();
         try {
             if (fs::exists(name))
@@ -123,6 +127,7 @@ void doStashPop() {
 
     std::string srcDir = ".minigit/stash/" + top;
     if (!fs::exists(srcDir)) {
+        writeIds(ids, n - 1);
         std::cout << "no stash to pop\n";
         return;
     }
@@ -136,7 +141,6 @@ void doStashPop() {
                           fs::copy_options::overwrite_existing);
         } catch (...) {}
     }
-
     for (auto& e : fs::directory_iterator(srcDir)) {
         if (e.is_regular_file()) {
             std::string fn = e.path().filename().string();

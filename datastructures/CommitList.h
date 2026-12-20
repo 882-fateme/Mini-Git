@@ -6,9 +6,9 @@ private:
     CommitNode* head = nullptr;
     CommitNode* tail = nullptr;
 public:
-    ~CommitList() { clear(); }
+    ~CommitList();
     void addToTail(CommitNode* node);
     CommitNode* findById(int id);
-    void collectToArray(CommitNode** arr, int& n);
+    void collectToArray(CommitNode** arr, int& n, int capacity);
     void clear();
 };

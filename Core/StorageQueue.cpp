@@ -12,6 +12,11 @@ static fs::path queueFilePath() {
     return fs::path(".minigit") / "staging" / "queue.txt";
 }
 
+static std::string trimCR(std::string s) {
+    while (!s.empty() && (s.back() == '\r' || s.back() == '\n')) s.pop_back();
+    return s;
+}
+
 bool saveStagingQueue(const MyQueue& queue) {
     if (!minigitExists()) {
         std::cout << "Error: repository not initialized." << std::endl;
@@ -58,6 +63,11 @@ bool loadStagingQueue(MyQueue& queue) {
     while (std::getline(in, name)) {
         if (!std::getline(in, sizeLine)) break;
         if (!std::getline(in, sumLine)) break;
+
+        name = trimCR(name);
+        sizeLine = trimCR(sizeLine);
+        sumLine = trimCR(sumLine);
+
         if (name.empty()) continue;
 
         FileMeta meta;

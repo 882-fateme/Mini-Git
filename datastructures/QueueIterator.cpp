@@ -9,6 +9,7 @@ bool QueueIterator::hasNext() const {
 }
 
 FileMeta QueueIterator::next() {
+    if (current == nullptr) return FileMeta();
     FileMeta item = current->data;
     current = current->next;
     return item;

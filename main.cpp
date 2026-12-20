@@ -100,18 +100,25 @@ recordUndo("ADD:" + filename);
         }
         return 0;
     }
-    else if (cmd == "commit") {
-        if (argc < 4 || std::string(argv[2]) != "-m") {
-            std::cout << "Usage: minigit commit -m \"message\"" << std::endl;
-            return 1;
-        }
-        doCommit(argv[3]);
-        return 0;
+ else if (cmd == "commit") {
+    if (argc < 4 || std::string(argv[2]) != "-m") {
+        std::cout << "Usage: minigit commit -m \"message\"" << std::endl;
+        return 1;
     }
-    else if (cmd == "log") {
+    std::string message = argv[3];
+    for (int i = 4; i < argc; i++) message += " " + std::string(argv[i]);
+    doCommit(message);
+    return 0;
+}
+  else if (cmd == "log") {
+    if (argc == 2 || (argc == 3 && std::string(argv[2]) == "--date-order")) {
         doLogDateOrder();
-        return 0;
+    } else {
+        std::cout << "Usage: minigit log [--date-order]" << std::endl;
+        return 1;
     }
+    return 0;
+}
     else if (cmd == "checkout") {
         if (argc < 3) {
             std::cout << "Usage: minigit checkout [id]" << std::endl;
@@ -145,7 +152,7 @@ else if (cmd == "branch") {
     BranchManager bm;
     if (argc == 2) {
         std::string names[100]; int n = 0;
-        bm.getBranchNames(names, n);
+        bm.getBranchNames(names, n, 100);
         BasicSort::insertionSort(names, n);
         std::string cur = bm.getCurrentBranch();
         if (!cur.empty() && cur.back() == '\r') cur.pop_back();

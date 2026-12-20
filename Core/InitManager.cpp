@@ -7,10 +7,6 @@
 
 namespace fs = std::filesystem;
 
-//bool minigitExists() {
-//    return fs::exists(".minigit");
-//}
-
 void initRepository() {
     fs::path repo = ".minigit";
     if (fs::exists(repo)) {
@@ -34,6 +30,11 @@ void initRepository() {
         std::ofstream head(repo / "HEAD");
         head << "master\n";
         head.close();
+
+        // HEAD جدا از شاخه‌ها؛ checkout نباید نوک شاخه را جابه‌جا کند
+        std::ofstream headCommit(repo / "HEAD_COMMIT");
+        headCommit << "HEAD_COMMIT=NONE\n";
+        headCommit.close();
 
         std::ofstream master(repo / "branches" / "master.txt");
         master << "HEAD_COMMIT=NONE\n";

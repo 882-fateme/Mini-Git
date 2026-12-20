@@ -4,11 +4,22 @@
 
 namespace fs = std::filesystem;
 
+static std::string trimCR(std::string s) {
+    while (!s.empty() && (s.back() == '\r' || s.back() == '\n')) s.pop_back();
+    return s;
+}
+
+static bool parseInt(const std::string& s, int& out) {
+    try { out = std::stoi(trimCR(s)); return true; }
+    catch (...) { return false; }
+}
+
 std::string BranchManager::getCurrentBranch() {
     std::ifstream h(".minigit/HEAD");
+    if (!h) return "";
     std::string name;
     std::getline(h, name);
-    return name;
+    return trimCR(name);
 }
 
 void BranchManager::setCurrentBranch(const std::string& name) {
@@ -23,9 +34,10 @@ int BranchManager::getBranchTip(const std::string& branch) {
     std::getline(f, line);
     auto pos = line.find('=');
     if (pos == std::string::npos) return -1;
-    std::string val = line.substr(pos + 1);
-    if (val == "NONE") return -1;
-    return std::stoi(val);
+    std::string val = trimCR(line.substr(pos + 1));
+    if (val == "NONE" || val.empty()) return -1;
+    int v;
+    return parseInt(val, v) ? v : -1;
 }
 
 void BranchManager::setBranchTip(const std::string& branch, int id) {
@@ -44,12 +56,32 @@ void BranchManager::createBranch(const std::string& name) {
     setBranchTip(name, tip);
 }
 
-void BranchManager::getBranchNames(std::string* out, int& n) {
+void BranchManager::getBranchNames(std::string* out, int& n, int capacity) {
     n = 0;
+    if (!fs::exists(".minigit/branches")) return;
     for (auto& e : fs::directory_iterator(".minigit/branches")) {
+        if (n >= capacity) break;
         std::string fname = e.path().filename().string();
         if (fname.size() > 4 && fname.substr(fname.size() - 4) == ".txt") {
             out[n++] = fname.substr(0, fname.size() - 4);
         }
     }
+}
+int BranchManager::getHeadCommit() {
+    std::ifstream f(".minigit/HEAD_COMMIT");
+    if (!f) return -1;
+    std::string line;
+    std::getline(f, line);
+    auto pos = line.find('=');
+    if (pos == std::string::npos) return -1;
+    std::string v = trimCR(line.substr(pos + 1));
+    if (v == "NONE" || v.empty()) return -1;
+    int id;
+    return parseInt(v, id) ? id : -1;
+}
+
+void BranchManager::setHeadCommit(int id) {
+    std::ofstream f(".minigit/HEAD_COMMIT");
+    if (id == -1) f << "HEAD_COMMIT=NONE\n";
+    else f << "HEAD_COMMIT=" << id << "\n";
 }
