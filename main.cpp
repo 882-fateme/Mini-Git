@@ -13,6 +13,7 @@
 #include "Core/GcManager.h"
 #include "datastructures/BranchManager.h"
 #include "sorting/BasicSort.h"
+#include "Core/LsFilesManager.h"
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
@@ -158,6 +159,23 @@ else if (cmd == "branch") {
     return 1;
 }
 
+else if (cmd == "ls-files") {
+    bool sortBySize = false;
+
+    if (argc == 2) {
+        sortBySize = false;
+    }
+    else if (argc == 3 && std::string(argv[2]) == "--sort=size") {
+        sortBySize = true;
+    }
+    else {
+        std::cout << "Usage: minigit ls-files [--sort=size]" << std::endl;
+        return 1;
+    }
+
+    doLsFiles(sortBySize);
+    return 0;
+}
     else {
         std::cout << "Unknown command!" << std::endl;
         return 1;
