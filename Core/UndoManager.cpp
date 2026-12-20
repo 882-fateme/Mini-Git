@@ -1,7 +1,10 @@
 #include "UndoManager.h"
 #include "../datastructures/BranchManager.h"
 #include "../datastructures/MyStack.h"
-
+#include "StorageQueue.h"
+#include "StashManager.h"
+#include "../datastructures/MyQueue.h"
+#include "../datastructures/QueueIterator.h"
 #include <iostream>
 #include <string>
 #include <fstream>
@@ -129,18 +132,45 @@ void doUndo() {
         std::string br = trimCR(bm.getCurrentBranch());
         bm.setBranchTip(br, parent);
 
+{
+    std::ifstream mf(".minigit/metadata.txt");
+    std::string lines[10]; int nn = 0; std::string line;
+    while (std::getline(mf, line) && nn < 10) {
+        line = trimCR(line);
+        if (line.rfind("NEXT_COMMIT_ID=", 0) == 0)
+            line = "NEXT_COMMIT_ID=" + std::to_string(id);
+        lines[nn++] = line;
+    }
+    mf.close();
+    std::ofstream mo(".minigit/metadata.txt");
+    for (int i = 0; i < nn; i++) mo << lines[i] << "\n";
+}
+
         std::cout << "Undid commit " << id << "\n";
     }
     else if (last.rfind("ADD:", 0) == 0) {
-        std::string fn = last.substr(4);
-        std::string p = ".minigit/staging/" + fn;
+    std::string fn = last.substr(4);
 
-        if (fs::exists(p)) {
-            fs::remove(p);
+    MyQueue staging;
+    if (loadStagingQueue(staging)) {
+        MyQueue newQueue;
+        QueueIterator it(staging.getFront());
+        while (it.hasNext()) {
+            FileMeta item = it.next();
+            if (item.filename != fn) newQueue.enqueue(item);
         }
-
-        std::cout << "Undid add " << fn << "\n";
+        saveStagingQueue(newQueue);
     }
+
+    std::cout << "Undid add " << fn << "\n";
+}
+else if (last.rfind("STASH_POP:", 0) == 0) {
+    doStash();
+}
+else if (last.rfind("STASH:", 0) == 0) {
+    doStashPop();
+}
+
     else {
         std::cout << "Undid: " << last << "\n";
     }

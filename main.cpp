@@ -5,6 +5,14 @@
 #include "Core/StorageQueue.h"
 #include "datastructures/MyQueue.h"
 #include "datastructures/QueueIterator.h"
+#include "Core/CommitManager.h"
+#include "Core/CheckoutManager.h"
+#include "Core/LogManager.h"
+#include "Core/StashManager.h"
+#include "Core/UndoManager.h"
+#include "Core/GcManager.h"
+#include "datastructures/BranchManager.h"
+#include "sorting/BasicSort.h"
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
@@ -64,6 +72,8 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
+recordUndo("ADD:" + filename);
+
         std::cout << "Added " << filename << " to staging area." << std::endl;
         return 0;
     }
@@ -90,8 +100,64 @@ int main(int argc, char* argv[]) {
         return 0;
     }
     else if (cmd == "commit") {
-        /* نفر ۲ */
+        if (argc < 4 || std::string(argv[2]) != "-m") {
+            std::cout << "Usage: minigit commit -m \"message\"" << std::endl;
+            return 1;
+        }
+        doCommit(argv[3]);
+        return 0;
     }
+    else if (cmd == "log") {
+        doLogDateOrder();
+        return 0;
+    }
+    else if (cmd == "checkout") {
+        if (argc < 3) {
+            std::cout << "Usage: minigit checkout [id]" << std::endl;
+            return 1;
+        }
+        try {
+            doCheckout(std::stoi(argv[2]));
+        } catch (...) {
+            std::cout << "Error: invalid commit id." << std::endl;
+            return 1;
+        }
+        return 0;
+    }
+    else if (cmd == "stash") {
+        if (argc >= 3 && std::string(argv[2]) == "pop") {
+            doStashPop();
+        } else {
+            doStash();
+        }
+        return 0;
+    }
+    else if (cmd == "undo") {
+        doUndo();
+        return 0;
+    }
+    else if (cmd == "gc") {
+        doGc();
+        return 0;
+    }
+else if (cmd == "branch") {
+    BranchManager bm;
+    if (argc == 2) {
+        std::string names[100]; int n = 0;
+        bm.getBranchNames(names, n);
+        BasicSort::insertionSort(names, n);
+        std::string cur = bm.getCurrentBranch();
+        if (!cur.empty() && cur.back() == '\r') cur.pop_back();
+        for (int i = 0; i < n; i++)
+            std::cout << (names[i] == cur ? "* " : "  ") << names[i] << std::endl;
+        return 0;
+    }
+    if (argc == 3) { bm.createBranch(argv[2]); return 0; }
+    if (argc == 4 && std::string(argv[2]) == "-c") { bm.createBranch(argv[3]); return 0; }
+    std::cout << "Usage: minigit branch [-c] [name]" << std::endl;
+    return 1;
+}
+
     else {
         std::cout << "Unknown command!" << std::endl;
         return 1;

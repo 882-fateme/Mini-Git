@@ -20,6 +20,7 @@ void initRepository() {
     try {
         fs::create_directories(repo / "staging");
         fs::create_directories(repo / "commits");
+        fs::create_directories(repo / "commits_files");
         fs::create_directories(repo / "branches");
         fs::create_directories(repo / "stash");
         fs::create_directories(repo / "undo");
