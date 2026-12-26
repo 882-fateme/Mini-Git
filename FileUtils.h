@@ -92,9 +92,25 @@ inline bool wildcardMatch(const std::string& pat, const std::string& str) {
     return p == static_cast<int>(pat.size());
 }
 
+inline bool binarySearchExact(const StringArray& arr, const std::string& value) {
+    int lo = 0, hi = arr.size - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (arr.data[mid] == value) return true;
+        if (arr.data[mid] < value) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return false;
+}
+
 inline bool isIgnoredFile(const std::string& filename) {
     StringArray ignored;
     if (!loadIgnoreList(ignored)) return false;
-    for (int i = 0; i < ignored.size; i++) if (wildcardMatch(ignored.data[i], filename)) return true;
+    if (binarySearchExact(ignored, filename)) return true;
+    for (int i = 0; i < ignored.size; i++) {
+        const std::string& pat = ignored.data[i];
+        bool hasWildcard = pat.find('*') != std::string::npos || pat.find('?') != std::string::npos;
+        if (hasWildcard && wildcardMatch(pat, filename)) return true;
+    }
     return false;
 }
